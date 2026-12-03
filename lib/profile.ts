@@ -1,4 +1,17 @@
 export const MAX_PROFILE_IMAGE_BYTES = 2 * 1024 * 1024;
+export const MAX_PROFILE_REQUEST_BYTES = 3 * 1024 * 1024;
+
+export function exceedsProfileRequestLimit(contentLength: string | null) {
+  if (!contentLength) {
+    return false;
+  }
+
+  const parsedContentLength = Number(contentLength);
+  return (
+    Number.isSafeInteger(parsedContentLength) &&
+    parsedContentLength > MAX_PROFILE_REQUEST_BYTES
+  );
+}
 
 export function getProfileImageMimeType(image: Uint8Array) {
   if (

@@ -15,6 +15,12 @@ type UserRow = RowDataPacket & {
   has_profile_picture: number;
 };
 
+export async function pruneExpiredAuthSessions() {
+  await getDbPool().execute(
+    "DELETE FROM auth_sessions WHERE expires_at <= CURRENT_TIMESTAMP",
+  );
+}
+
 async function findUserForToken(token: string | null | undefined) {
   if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
     return null;

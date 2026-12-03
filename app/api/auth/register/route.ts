@@ -11,6 +11,8 @@ import {
   normalizeUsername,
   sessionCookie,
 } from "@/lib/auth-credentials";
+import { getRequestIp } from "@/lib/auth-credentials";
+import { isRequestRateLimited, pruneExpiredRateLimits } from "@/lib/rate-limit";
 import { isRecord } from "@/lib/validation";
 
 function duplicateAccountError(error: unknown) {
@@ -44,6 +46,15 @@ export async function POST(request: Request) {
 
   let connection: PoolConnection | undefined;
   try {
+    await pruneExpiredRateLimits();
+    if (
+      await isRequestRateLimited(getRequestIp(request), "register", 5, 600)
+    ) {
+      return Response.json(
+        { error: "Too many registration attempts. Try again later." },
+        { status: 429 },
+      );
+    }
     const passwordHash = await hashPassword(password);
     const token = createSessionToken();
     connection = await getDbPool().getConnection();

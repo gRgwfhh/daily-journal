@@ -1,7 +1,11 @@
 import type { RowDataPacket } from "mysql2";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { databaseErrorResponse, getDbPool } from "@/lib/db";
-import { getProfileImageMimeType, MAX_PROFILE_IMAGE_BYTES } from "@/lib/profile";
+import {
+  exceedsProfileRequestLimit,
+  getProfileImageMimeType,
+  MAX_PROFILE_IMAGE_BYTES,
+} from "@/lib/profile";
 import { isSameOriginRequest } from "@/lib/auth-credentials";
 
 type ProfileRow = RowDataPacket & {
@@ -48,6 +52,14 @@ export async function PATCH(request: Request) {
     const user = await getAuthenticatedUser(request);
     if (!user) {
       return Response.json({ error: "Authentication required." }, { status: 401 });
+    }
+
+    const contentLength = request.headers.get("content-length");
+    if (exceedsProfileRequestLimit(contentLength)) {
+      return Response.json(
+        { error: "Profile upload request is too large." },
+        { status: 413 },
+      );
     }
 
     let form: FormData;

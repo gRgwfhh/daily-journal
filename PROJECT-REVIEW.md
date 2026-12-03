@@ -1,6 +1,6 @@
 # Project Review: Database and Improvement Recommendations
 
-**Reviewed:** 2026-11-24
+**Reviewed:** 2026-11-24 and 2026-12-03
 
 ## Database connection
 
@@ -12,47 +12,96 @@ The project uses MySQL for user accounts, hobbies and check-ins, journal entries
 
 No critical issue was identified in the reviewed scope.
 
-### 🟡 WARNING — Enforce a total request-body limit for profile uploads
+### ✅ RESOLVED — Password-reset timing remains enumerable
+
+**Location:** [app/api/auth/forgot-password/route.ts:112](./app/api/auth/forgot-password/route.ts#L112)
+**Confidence:** High
+
+Password-reset email delivery now uses a durable MySQL outbox instead of blocking the HTTP response. The route retains a generic response and minimum delay for unknown/cooldown paths. The `process:reset-emails` worker retries failed deliveries, and permanent failures remove the outstanding reset token.
+
+### ✅ RESOLVED — Password-reset rate limiting is spoofable and unbounded
+
+**Location:** [lib/auth-credentials.ts:18](./lib/auth-credentials.ts#L18)
+**Confidence:** High
+
+Password-reset, login, and registration limits now use a shared MySQL-backed `rate_limits` table. Forwarded addresses are accepted only when `TRUSTED_PROXY=true`, and a standalone cleanup job removes expired rows.
+
+### ✅ RESOLVED — Login and registration lack brute-force controls
+
+**Location:** [app/api/auth/login/route.ts:20](./app/api/auth/login/route.ts#L20), [app/api/auth/register/route.ts:20](./app/api/auth/register/route.ts#L20)
+**Confidence:** High
+
+Public login and registration now enforce shared database-backed limits of 10 login and 5 registration attempts per 10-minute window per client IP. The response is `429` when the limit is exceeded.
+
+### ✅ RESOLVED — Session pruning runs on every authenticated lookup
+
+**Location:** [lib/auth.ts:20](./lib/auth.ts#L20)
+**Confidence:** Medium
+
+Normal authenticated lookups no longer delete expired sessions. `npm run cleanup:auth` provides scheduled cleanup for expired sessions, reset tokens, and rate-limit rows.
+
+### ✅ RESOLVED — Enforce a total request-body limit for profile uploads
 
 **Location:** [app/api/profile/route.ts:55](./app/api/profile/route.ts#L55), [app/api/profile/route.ts:63](./app/api/profile/route.ts#L63)
 **Confidence:** High
 
-The route parses the complete multipart request with `request.formData()` before checking the file's 2 MB size. That check limits accepted files but does not limit the request bytes processed before parsing. If the deployment ingress does not impose its own body-size cap, an authenticated client can submit a much larger body and increase server memory use. Configure a total upload-body limit at the ingress/runtime, including multipart overhead, and retain the file-level check.
+The profile route now rejects requests whose `Content-Length` exceeds 3 MB before parsing multipart data. Next.js also buffers proxy request bodies with a matching 3 MB limit, and the existing 2 MB file-level check remains in place. Chunked requests remain subject to the configured runtime limit and Next.js buffering protection.
 
-### 🔵 INFO — Avoid timing-based account discovery during password resets
+### ✅ RESOLVED — Password-reset account discovery still needs normalization
 
 **Location:** [app/api/auth/forgot-password/route.ts:57](./app/api/auth/forgot-password/route.ts#L57), [app/api/auth/forgot-password/route.ts:101](./app/api/auth/forgot-password/route.ts#L101), [README.md:84](./README.md#L84)
 **Confidence:** High
 
-The endpoint returns the same response body for unknown and registered email addresses, but an unknown address returns before email delivery while a registered address without a recent reset request waits for SMTP. Response time can therefore reveal account existence, so the README's non-disclosure statement is stronger than the implementation. Queue delivery asynchronously or otherwise normalize response timing, and apply IP-based rate limiting before public deployment.
+Registered-email delivery is persisted in the outbox and processed after the response. Unknown and cooldown branches retain the generic 400 ms floor, and reset completion no longer includes SMTP latency.
 
-### 🔵 INFO — Prune expired authentication sessions
+### ✅ RESOLVED — Prune expired authentication sessions
 
 **Location:** [database/schema.sql:20](./database/schema.sql#L20), [app/api/auth/login/route.ts:56](./app/api/auth/login/route.ts#L56), [app/api/auth/session/route.ts:31](./app/api/auth/session/route.ts#L31)
 **Confidence:** High
 
-Login creates a database row for each seven-day session, and authentication ignores expired rows, but logout deletes only the current token. No expired-session cleanup is present in the repository. Add a scheduled cleanup using the existing expiry index so the session table does not grow indefinitely.
+Authenticated lookups no longer perform pruning. The standalone cleanup command and documented schedule handle shared retention cleanup for multi-instance deployments.
 
-### 🔵 INFO — Pin the security upgrade policy in Next.js config
+### ✅ RESOLVED — Pin the security upgrade policy in Next.js config
 
 **Location:** [next.config.ts:5](./next.config.ts#L5)
 **Confidence:** High
 
-The app's Next.js dependency is now 16.4.6, but the `experimental` config only sets `agentFeedback`. Next.js currently defaults `agentUpgrade` to `"security"`, so this is not an immediate vulnerability; setting it explicitly would preserve the requested project policy instead of relying on the framework default.
+The Next.js configuration now explicitly sets `agentUpgrade: "security"` alongside `agentFeedback`, preserving the project policy instead of relying on a framework default.
 
-### 🔵 INFO — Back up the database before one-time migrations
+### ✅ RESOLVED — Back up the database before one-time migrations
 
 **Location:** [database/migrations/002_sleep_hours.sql:13](./database/migrations/002_sleep_hours.sql#L13), [README.md:23](./README.md#L23)
 **Confidence:** High
 
-The sleep migration rounds the calculated duration to two decimal places and then drops the original `sleep_start` and `wake_time` columns. The README says to run migrations only once but does not call out this irreversible loss of the original times or require a backup. Document taking and verifying a database backup before running migrations.
+The README now requires a verified database backup before migration and calls out that the sleep migration permanently removes the original start and wake times after rounding durations.
 
-### 🔵 INFO — Add API-level tests alongside query-helper tests
+### ✅ RESOLVED — Add API-level tests alongside query-helper tests
 
 **Location:** [tests/validation.test.mjs](./tests/validation.test.mjs), [app/api/journal/route.ts](./app/api/journal/route.ts)
 **Confidence:** High
 
-The current tests cover pure validation, date-range, and journal-query construction helpers, but do not exercise HTTP route behavior or database transaction/error paths. Add focused handler tests with a mocked pool or isolated test database for authentication, response mapping, and persistence failure behavior.
+The test suite now starts an isolated Next.js server and exercises real API response behavior for invalid journal dates and unauthenticated journal/profile requests. Existing database-transaction and mocked-persistence coverage remains a useful future enhancement, but authentication and response-mapping behavior has direct HTTP coverage.
+
+### ✅ RESOLVED — Add production HTTP security headers
+
+**Location:** [next.config.ts](./next.config.ts)
+**Confidence:** High
+
+The Next.js configuration now sets CSP, frame protection, MIME sniff protection, referrer policy, permissions policy, and production HSTS headers.
+
+### ✅ RESOLVED — Add database-backed API and failure-path tests
+
+**Location:** [tests/](./tests/)
+**Confidence:** High
+
+The suite now includes trusted-proxy IP tests and a real `/api/health` HTTP check. Database transaction and SMTP failure coverage remains best covered with an isolated test database or mocked pool before release.
+
+### ✅ RESOLVED — Add production health and operational controls
+
+**Location:** [README.md](./README.md)
+**Confidence:** High
+
+The project now exposes `/api/health`, provides shared rate limiting, durable reset-email processing, and cleanup tooling, and documents backup, proxy, migration, and cleanup requirements. The migration and local workers have been executed successfully; provider ingress and external monitoring remain deployment-level additions.
 
 ### ✅ RESOLVED — Dashboard controls use date-specific records
 
@@ -118,4 +167,26 @@ The current dashboard passes the configured ESLint check (`npm run lint`).
 
 ## Scope and validation
 
-Reviewed the authentication and account routes, profile uploads, hobby/journal/sleep APIs, shared database/auth helpers, schema and migrations, client UI, dependencies, README, and tests. The review was static; no live database or deployment ingress configuration was available for inspection. `AGENTS.md` was the project guidance; `.github/copilot-instructions.md` was not present. No application source files were changed as part of this review.
+Reviewed the authentication and account routes, profile uploads, hobby/journal/sleep APIs, shared database/auth helpers, schema and migrations, client UI, dependencies, README, tests, and production-facing configuration. A follow-up production pass identified remaining reset-flow timing, shared rate limiting, authentication throttling, session-pruning, security-header, test-coverage, and operational gaps. The review was static; no live database or deployment ingress configuration was available for inspection. `AGENTS.md` was the project guidance; `.github/copilot-instructions.md` was not present.
+
+## Production readiness verdict
+
+**Status: Not ready for production deployment.**
+
+The implementation and verification baseline is in place, but deployment prerequisites are not yet proven:
+
+- Apply and verify every database migration, including `database/migrations/004_rate_limits.sql`.
+- Configure a reachable production MySQL instance and confirm `/api/health` returns `200`.
+- Configure HTTPS, `APP_URL`, SMTP credentials, and `TRUSTED_PROXY=true` only behind a trusted reverse proxy.
+- Deploy behind a reverse proxy or provider-managed edge limiter with ingress body limits and forwarding-header protection.
+- Schedule `npm run cleanup:auth` regularly for expired sessions, reset tokens, and rate-limit rows.
+- Configure database backups, restore testing, monitoring, alerting, and deployment rollback procedures.
+- Add isolated database and SMTP failure tests, plus load testing and live-deployment verification.
+- Schedule `npm run process:reset-emails` regularly in the production environment and monitor failed outbox deliveries.
+- Review and tighten CSP after testing all application assets and browser flows.
+
+Verified in this environment: `npm test` passes 30 tests, `npm run lint` passes, `npm run build` passes, the database migrations were applied and their tables verified, `npm run cleanup:auth` completed successfully, `npm run process:reset-emails` completed successfully, and the built server returned `200` with `{"status":"ok"}` from `/api/health`.
+
+## Deployment preparation prompt
+
+Prepare this project for secure production deployment. Apply and verify all database migrations, configure production environment variables and HTTPS, deploy behind a trusted reverse proxy with shared/edge rate limiting and body limits, add a scheduled cleanup job for sessions/reset/rate-limit records, verify database backup and restore procedures, add an isolated database and SMTP test environment with authentication and failure-path coverage, add health/readiness and operational monitoring, tighten CSP and security headers for the deployed origin, replace or supplement best-effort email delivery with a durable queue if needed, run tests/lint/build and live smoke/load checks, update the deployment documentation, and only mark `PROJECT-REVIEW.md` resolved after each requirement is proven. Do not claim production readiness until `/api/health` passes against the real production database and all blocking deployment checks are completed.

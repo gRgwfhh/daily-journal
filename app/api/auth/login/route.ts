@@ -9,7 +9,9 @@ import {
   normalizeUsername,
   sessionCookie,
   verifyPassword,
+  getRequestIp,
 } from "@/lib/auth-credentials";
+import { isRequestRateLimited, pruneExpiredRateLimits } from "@/lib/rate-limit";
 
 type LoginRow = RowDataPacket & {
   id: number;
@@ -38,6 +40,15 @@ export async function POST(request: Request) {
   }
 
   try {
+    await pruneExpiredRateLimits();
+    if (
+      await isRequestRateLimited(getRequestIp(request), "login", 10, 600)
+    ) {
+      return Response.json(
+        { error: "Too many login attempts. Try again later." },
+        { status: 429 },
+      );
+    }
     const [rows] = await getDbPool().execute<LoginRow[]>(
       "SELECT id, password_hash FROM users WHERE username = ?",
       [username],

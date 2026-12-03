@@ -18,9 +18,12 @@ This Next.js app stores each account's hobbies, dated hobby check-ins, memorable
    /Applications/XAMPP/xamppfiles/bin/mysql -u root < database/migrations/001_accounts.sql
    /Applications/XAMPP/xamppfiles/bin/mysql -u root < database/migrations/002_sleep_hours.sql
    /Applications/XAMPP/xamppfiles/bin/mysql -u root < database/migrations/003_profile_password_reset.sql
+   /Applications/XAMPP/xamppfiles/bin/mysql -u root < database/migrations/004_rate_limits.sql
    ```
 
-   Add `-p` if required. The first migration preserves existing records as unassigned data; the second converts existing sleep start/wake times into hours; the third adds profile pictures and password reset tokens. Legacy records remain hidden from new accounts. Run each migration only once.
+   Add `-p` if required. Before running these migrations, create a verified database backup (for example, `mysqldump`) and confirm it can be restored. The second migration rounds sleep durations and permanently removes the original `sleep_start` and `wake_time` values, so backups are especially important.
+
+   The first migration preserves existing records as unassigned data; the second converts existing sleep start/wake times into hours; the third adds profile pictures and password reset tokens; the fourth adds shared authentication rate limits. Legacy records remain hidden from new accounts. Run each migration only once.
 3. Copy `.env.example` to `.env.local` and set the connection values for your MySQL instance:
 
    ```sh
@@ -38,6 +41,10 @@ This Next.js app stores each account's hobbies, dated hobby check-ins, memorable
 The app's server-side API uses `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, and `MYSQL_DATABASE`. Restart the Next.js server after changing `.env.local`.
 
 Password reset emails use SMTP. Set `APP_URL` to the public base URL of the app and configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM` in `.env.local`. Use port 465 for implicit TLS or port 587 for STARTTLS. In production, `APP_URL` must use HTTPS. Never commit SMTP credentials.
+
+Set `TRUSTED_PROXY=true` only when the application is reached through a reverse proxy that overwrites forwarding headers. Password reset, login, and registration limits are stored in MySQL and shared across application instances. Schedule `npm run cleanup:auth` regularly (for example, every hour) to remove expired sessions, reset tokens, and rate-limit rows.
+
+Password reset emails use a durable MySQL outbox. Schedule `npm run process:reset-emails` regularly (for example, every minute). The worker retries failed deliveries up to ten times, removes the reset token after permanent failure, and the cleanup job removes old completed outbox rows.
 
 ## Accounts
 
@@ -81,4 +88,4 @@ This removes only those old browser-local copies. It does not delete database re
 
 ## Security
 
-The app uses database-backed sessions with HttpOnly, SameSite=Lax cookies and does not reveal whether an email address is registered when a reset is requested. Add rate limiting before exposing authentication endpoints to the public internet. Use HTTPS and a least-privilege MySQL account for deployments.
+The app uses database-backed sessions with HttpOnly, SameSite=Lax cookies and generic password-reset responses. Password reset delivery is scheduled after the HTTP response, while login, registration, and reset abuse controls use shared MySQL-backed rate limits. Deploy behind HTTPS and a trusted reverse proxy, use a least-privilege MySQL account, and configure provider or ingress-level rate limits as defense in depth.

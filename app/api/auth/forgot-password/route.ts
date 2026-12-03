@@ -1,14 +1,18 @@
 import type { RowDataPacket } from "mysql2";
 import type { PoolConnection } from "mysql2/promise";
-import { getMailConfiguration, sendPasswordResetEmail } from "@/lib/email";
+import { getMailConfiguration } from "@/lib/email";
 import { databaseErrorResponse, getDbPool } from "@/lib/db";
+import { isRequestRateLimited, pruneExpiredRateLimits } from "@/lib/rate-limit";
 import {
   createPasswordResetToken,
   hashPasswordResetToken,
   isSameOriginRequest,
   normalizeEmail,
   PASSWORD_RESET_COOLDOWN_SECONDS,
+  PASSWORD_RESET_RATE_LIMIT_REQUESTS,
   PASSWORD_RESET_TOKEN_TTL_SECONDS,
+  getRequestIp,
+  waitForPasswordResetResponse,
 } from "@/lib/auth-credentials";
 import { isRecord } from "@/lib/validation";
 
@@ -22,6 +26,21 @@ const GENERIC_RESPONSE = {
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) {
     return Response.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });
+  }
+
+  await pruneExpiredRateLimits();
+  if (
+    await isRequestRateLimited(
+      getRequestIp(request),
+      "password-reset",
+      PASSWORD_RESET_RATE_LIMIT_REQUESTS,
+      600,
+    )
+  ) {
+    return Response.json(
+      { error: "Too many password reset requests. Try again later." },
+      { status: 429 },
+    );
   }
 
   let body: unknown;
@@ -47,7 +66,7 @@ export async function POST(request: Request) {
   }
 
   let connection: PoolConnection | undefined;
-  let resetRequest: { email: string; token: string; tokenHash: string } | null = null;
+  let resetRequest: { tokenHash: string } | null = null;
   try {
     connection = await getDbPool().getConnection();
     await connection.beginTransaction();
@@ -58,6 +77,7 @@ export async function POST(request: Request) {
     const user = rows[0];
     if (!user) {
       await connection.commit();
+      await waitForPasswordResetResponse();
       return Response.json(GENERIC_RESPONSE);
     }
 
@@ -69,6 +89,7 @@ export async function POST(request: Request) {
     );
     if (recentTokens.length > 0) {
       await connection.commit();
+      await waitForPasswordResetResponse();
       return Response.json(GENERIC_RESPONSE);
     }
 
@@ -82,8 +103,14 @@ export async function POST(request: Request) {
        VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL ? SECOND))`,
       [tokenHash, user.id, PASSWORD_RESET_TOKEN_TTL_SECONDS],
     );
+    await connection.execute(
+      `INSERT INTO password_reset_email_outbox
+       (token_hash, email, token, next_attempt_at)
+       VALUES (?, ?, ?, UTC_TIMESTAMP())`,
+      [tokenHash, user.email, token],
+    );
     await connection.commit();
-    resetRequest = { email: user.email, token, tokenHash };
+    resetRequest = { tokenHash };
   } catch (error) {
     if (connection) {
       await connection.rollback();
@@ -94,23 +121,10 @@ export async function POST(request: Request) {
   }
 
   if (!resetRequest) {
+    await waitForPasswordResetResponse();
     return Response.json(GENERIC_RESPONSE);
   }
 
-  try {
-    await sendPasswordResetEmail(resetRequest.email, resetRequest.token);
-  } catch (error) {
-    console.error("Password reset email delivery failed:", error);
-    try {
-      await getDbPool().execute(
-        "DELETE FROM password_reset_tokens WHERE token_hash = ?",
-        [resetRequest.tokenHash],
-      );
-    } catch (cleanupError) {
-      console.error("Could not remove an unsent password reset token:", cleanupError);
-    }
-    return Response.json(GENERIC_RESPONSE);
-  }
-
+  await waitForPasswordResetResponse();
   return Response.json(GENERIC_RESPONSE);
 }

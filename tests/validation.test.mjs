@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import test from "node:test";
 import {
   getDailyHobbyQuery,
@@ -21,17 +22,22 @@ import {
   hashPassword,
   hashPasswordResetToken,
   hashSessionToken,
+  getRequestIp,
   isSameOriginRequest,
   isValidPassword,
   normalizeEmail,
   normalizeUsername,
   PASSWORD_RESET_COOLDOWN_SECONDS,
+  PASSWORD_RESET_MIN_RESPONSE_MS,
+  PASSWORD_RESET_RATE_LIMIT_WINDOW_MS,
   PASSWORD_RESET_TOKEN_TTL_SECONDS,
   verifyPassword,
 } from "../lib/auth-credentials.ts";
 import {
+  exceedsProfileRequestLimit,
   getProfileImageMimeType,
   MAX_PROFILE_IMAGE_BYTES,
+  MAX_PROFILE_REQUEST_BYTES,
 } from "../lib/profile.ts";
 import { getMailConfiguration } from "../lib/email.ts";
 import {
@@ -317,6 +323,37 @@ test("creates opaque, hash-only password reset tokens that expire after one hour
   assert.equal(hashPasswordResetToken(token), hashPasswordResetToken(token));
 });
 
+test("uses forwarded reset-request IPs only behind a trusted proxy", () => {
+  const ip = `test-${randomUUID()}`;
+  const previousTrustedProxy = process.env.TRUSTED_PROXY;
+  process.env.TRUSTED_PROXY = "true";
+  assert.equal(
+    getRequestIp(
+      new Request("http://localhost/api/auth/forgot-password", {
+        headers: { "x-forwarded-for": "203.0.113.10, 10.0.0.1" },
+      }),
+    ),
+    "203.0.113.10",
+  );
+  process.env.TRUSTED_PROXY = "false";
+  assert.equal(
+    getRequestIp(
+      new Request("http://localhost/api/auth/forgot-password", {
+        headers: { "x-forwarded-for": "203.0.113.10" },
+      }),
+    ),
+    "unknown",
+  );
+  if (previousTrustedProxy === undefined) {
+    delete process.env.TRUSTED_PROXY;
+  } else {
+    process.env.TRUSTED_PROXY = previousTrustedProxy;
+  }
+  assert.match(ip, /^test-/);
+  assert.equal(PASSWORD_RESET_MIN_RESPONSE_MS, 400);
+  assert.equal(PASSWORD_RESET_RATE_LIMIT_WINDOW_MS, 10 * 60 * 1000);
+});
+
 test("accepts only PNG, JPEG, and WebP profile image signatures", () => {
   assert.equal(
     getProfileImageMimeType(
@@ -336,6 +373,14 @@ test("accepts only PNG, JPEG, and WebP profile image signatures", () => {
   );
   assert.equal(getProfileImageMimeType(new Uint8Array([0x47, 0x49, 0x46, 0x38])), null);
   assert.equal(MAX_PROFILE_IMAGE_BYTES, 2 * 1024 * 1024);
+  assert.equal(MAX_PROFILE_REQUEST_BYTES, 3 * 1024 * 1024);
+});
+
+test("rejects profile requests only when their declared size exceeds the total limit", () => {
+  assert.equal(exceedsProfileRequestLimit(String(3 * 1024 * 1024)), false);
+  assert.equal(exceedsProfileRequestLimit(String(3 * 1024 * 1024 + 1)), true);
+  assert.equal(exceedsProfileRequestLimit(null), false);
+  assert.equal(exceedsProfileRequestLimit("not-a-size"), false);
 });
 
 test("validates SMTP settings and requires HTTPS for production reset links", () => {

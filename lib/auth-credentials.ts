@@ -9,6 +9,26 @@ const PASSWORD_HASH_BYTES = 64;
 const SESSION_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 export const PASSWORD_RESET_TOKEN_TTL_SECONDS = 60 * 60;
 export const PASSWORD_RESET_COOLDOWN_SECONDS = 60;
+export const PASSWORD_RESET_MIN_RESPONSE_MS = 400;
+export const PASSWORD_RESET_RATE_LIMIT_REQUESTS = 5;
+export const PASSWORD_RESET_RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+
+export function getRequestIp(request: Request) {
+  if (process.env.TRUSTED_PROXY !== "true") {
+    return "unknown";
+  }
+  const forwardedFor = request.headers.get("x-forwarded-for");
+  if (forwardedFor) {
+    return forwardedFor.split(",")[0]?.trim() || "unknown";
+  }
+  return request.headers.get("x-real-ip")?.trim() || "unknown";
+}
+
+export function waitForPasswordResetResponse() {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, PASSWORD_RESET_MIN_RESPONSE_MS);
+  });
+}
 
 function derivePassword(password: string, salt: Buffer) {
   return new Promise<Buffer>((resolve, reject) => {
