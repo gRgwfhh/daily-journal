@@ -759,16 +759,11 @@ export default function Home({
               ) : summaryHobbyTotal > 0 ? (
                 <div className="monthly-summary-hobby-layout">
                   <div
-                    className="hobby-chart-donut monthly-summary-donut"
+                    className="hobby-chart-pie monthly-summary-pie"
                     style={{ background: `conic-gradient(${summaryHobbyGradient})` }}
                     role="img"
                     aria-label={`Pie chart of ${summaryHobbyTotal} hobby check-ins for ${summaryMonth}`}
-                  >
-                    <div className="hobby-chart-donut-center">
-                      <strong>{summaryHobbyTotal}</strong>
-                      <span>check-ins</span>
-                    </div>
-                  </div>
+                  />
                   <ul className="hobby-chart-legend monthly-summary-hobby-legend" aria-label="Monthly hobby check-ins">
                     {summaryHobbyBreakdown.filter((item) => item.checks > 0).map((item) => (
                       <li key={item.name}>
@@ -832,313 +827,314 @@ export default function Home({
           </div>
         </section>
 
-        <section className="hobbiesPie" aria-labelledby="hobbyChartTitle">
-          <div className="card">
-            <div className="hobby-chart-header">
-              <div>
-                <p className="hobby-chart-eyebrow">ACTIVITY BREAKDOWN</p>
-                <h2 id="hobbyChartTitle">Hobby checks</h2>
-                <p className="hobby-chart-description">Your completed hobby check-ins by activity.</p>
-              </div>
-              <button
-                ref={manageHobbiesButtonRef}
-                className="manage-hobbies-button"
-                type="button"
-                onClick={() => setIsDialogOpen(true)}
-              >
-                Manage hobbies
-              </button>
-            </div>
+        <div className="dashboard-modules">
+          <div className="dashboard-column">
+            <section className="hobbiesPie" aria-labelledby="hobbyChartTitle">
+              <div className="card">
+                <div className="hobby-chart-header">
+                  <div>
+                    <p className="hobby-chart-eyebrow">ACTIVITY BREAKDOWN</p>
+                    <h2 id="hobbyChartTitle">Hobby checks</h2>
+                    <p className="hobby-chart-description">Your completed hobby check-ins by activity.</p>
+                  </div>
+                  <button
+                    ref={manageHobbiesButtonRef}
+                    className="manage-hobbies-button"
+                    type="button"
+                    onClick={() => setIsDialogOpen(true)}
+                  >
+                    Manage hobbies
+                  </button>
+                </div>
 
-            <div className="hobby-chart-toolbar">
-              <label htmlFor="hobbyChartDate">Choose a date</label>
-              <input
-                id="hobbyChartDate"
-                type="date"
-                value={hobbyChartDate}
-                onChange={(event) => setHobbyChartDate(event.target.value)}
-              />
-              <p className="hobby-chart-total">
-                <strong>{totalChecks}</strong>
-                <span>{hobbyChartDate ? "checks on this date" : "checks this week"}</span>
-              </p>
-            </div>
-            <p className="hobby-status" role="status" aria-live="polite">{hobbyStatus}</p>
-
-            <div className="hobby-chart-layout">
-              <div className="hobby-chart-visual">
-                <div
-                  className="hobby-chart-donut"
-                  style={{ background: `conic-gradient(${chartGradient})` }}
-                  aria-label={`Pie chart of hobby checks ${hobbyChartDate ? `on ${hobbyChartDate}` : "this week"}`}
-                >
-                  <div className="hobby-chart-donut-center">
+                <div className="hobby-chart-toolbar">
+                  <label htmlFor="hobbyChartDate">Choose a date</label>
+                  <input
+                    id="hobbyChartDate"
+                    type="date"
+                    value={hobbyChartDate}
+                    onChange={(event) => setHobbyChartDate(event.target.value)}
+                  />
+                  <p className="hobby-chart-total">
                     <strong>{totalChecks}</strong>
-                    <span>check-ins</span>
+                    <span>{hobbyChartDate ? "checks on this date" : "checks this week"}</span>
+                  </p>
+                </div>
+                <p className="hobby-status" role="status" aria-live="polite">{hobbyStatus}</p>
+
+                <div className="hobby-chart-layout">
+                  <div className="hobby-chart-visual">
+                    <div
+                      className="hobby-chart-pie"
+                      style={{ background: `conic-gradient(${chartGradient})` }}
+                      aria-label={`Pie chart of hobby checks ${hobbyChartDate ? `on ${hobbyChartDate}` : "this week"}`}
+                    />
+                  </div>
+
+                  <div className="hobby-chart-legend-panel">
+                    <h3>By hobby</h3>
+                    <ul className="hobby-chart-legend" aria-label="Hobby check counts">
+                      {hobbyBreakdown.length > 0 ? (
+                        hobbyBreakdown.map((item) => (
+                          <li key={item.name}>
+                            <span className="hobby-chart-swatch" style={{ background: item.color }} aria-hidden="true" />
+                            <span>{item.name}</span>
+                            <strong>{item.checks}</strong>
+                          </li>
+                        ))
+                      ) : (
+                        <li>
+                          <span className="hobby-chart-swatch" style={{ background: "#e2e8f0" }} aria-hidden="true" />
+                          <span>No hobbies yet</span>
+                          <strong>0</strong>
+                        </li>
+                      )}
+                    </ul>
                   </div>
                 </div>
               </div>
+            </section>
 
-              <div className="hobby-chart-legend-panel">
-                <h3>By hobby</h3>
-                <ul className="hobby-chart-legend" aria-label="Hobby check counts">
-                  {hobbyBreakdown.length > 0 ? (
-                    hobbyBreakdown.map((item) => (
-                      <li key={item.name}>
-                        <span className="hobby-chart-swatch" style={{ background: item.color }} aria-hidden="true" />
-                        <span>{item.name}</span>
-                        <strong>{item.checks}</strong>
-                      </li>
-                    ))
-                  ) : (
-                    <li>
-                      <span className="hobby-chart-swatch" style={{ background: "#e2e8f0" }} aria-hidden="true" />
-                      <span>No hobbies yet</span>
-                      <strong>0</strong>
-                    </li>
-                  )}
-                </ul>
+            <section className="daily-score-card card" aria-labelledby="dailyScoreTitle">
+              <div className="daily-score-header">
+                <div>
+                  <p className="hobby-chart-eyebrow">MONTHLY OVERVIEW</p>
+                  <h2 id="dailyScoreTitle">Daily sleep score</h2>
+                  <p>Record your hours of sleep for any date; the chart shows that date&apos;s month.</p>
+                </div>
+                <p className="daily-score-month">
+                  {sleepMonth
+                    ? new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(
+                        new Date(Number(sleepMonth.slice(0, 4)), Number(sleepMonth.slice(5, 7)) - 1, 1),
+                      )
+                    : ""}
+                </p>
               </div>
-            </div>
-          </div>
-        </section>
 
-        <section className="journal-card card" aria-labelledby="journalTitle">
-          <div className="journal-header">
-            <div>
-              <p className="hobby-chart-eyebrow">YOUR JOURNAL</p>
-              <h2 id="journalTitle">Memorable moments</h2>
-              <p>
-                Today is <time dateTime={todayDate}>{todayDate ? formatJournalDate(todayDate) : "loading"}</time>. Save a moment worth remembering.
-              </p>
-            </div>
-          </div>
+              <form className="daily-score-form" onSubmit={saveSleepRecord}>
+                <div className="daily-score-field">
+                  <label htmlFor="dailyScoreDate">Sleep date</label>
+                  <input
+                    id="dailyScoreDate"
+                    name="date"
+                    type="date"
+                    value={sleepDate}
+                    onChange={(event) => setSleepDateSelection(event.target.value)}
+                    required
+                  />
+                </div>
+                <div className="daily-score-field">
+                  <label htmlFor="hoursSlept">Hours of sleep</label>
+                  <input
+                    id="hoursSlept"
+                    name="hoursSlept"
+                    type="number"
+                    min="0"
+                    max="12"
+                    step="0.01"
+                    inputMode="decimal"
+                    placeholder="e.g. 7.5"
+                    value={hoursSlept}
+                    onChange={(event) => setHoursSlept(event.target.value)}
+                    required
+                  />
+                </div>
+                <button type="submit">Save hours</button>
+              </form>
+              <p className="sleep-status" role="status" aria-live="polite">{sleepStatus}</p>
 
-          <form className="journal-form" onSubmit={saveJournalEntry}>
-            <label htmlFor="journalDateInput">Entry date</label>
-            <input
-              id="journalDateInput"
-              type="date"
-              value={journalDate}
-              onChange={(event) => selectJournalDate(event.target.value)}
-              required
-            />
-            <label htmlFor="journalEntry">Memorable moment</label>
-            <textarea
-              id="journalEntry"
-              name="moment"
-              rows={4}
-              maxLength={10000}
-              placeholder="What made today memorable?"
-              value={journalDraftValue}
-              onChange={(event) => {
-                setJournalDraftDate(journalDate);
-                setJournalDraft(event.target.value);
-              }}
-              required
-            />
-            <div className="journal-form-footer">
-              <p className="journal-status" role="status" aria-live="polite">
-                {journalStatus}
-              </p>
-              <button type="submit">{currentJournalEntry ? "Update entry" : "Save entry"}</button>
-            </div>
-          </form>
-
-          <div className="journal-history">
-            <div className="journal-history-header">
-              <h3>Journal history</h3>
-              <div className="journal-filters">
-                <label htmlFor="journalPeriod">View</label>
-                <select
-                  id="journalPeriod"
-                  value={journalPeriod}
-                  onChange={(event) => setJournalPeriod(event.target.value)}
+              <div className="daily-score-chart-wrapper">
+                <svg
+                  className="daily-score-chart"
+                  viewBox="0 0 1000  230"
+                  role="img"
+                  aria-label={`Daily sleep duration in hours for ${sleepMonth || "the selected month"}`}
                 >
-                  <option value="day">Day</option>
-                  <option value="week">Week</option>
-                  <option value="month">Month</option>
-                  <option value="year">Year</option>
-                  <option value="all">All entries</option>
-                </select>
-                <label htmlFor="journalReferenceDate">Reference date</label>
-                <input
-                  id="journalReferenceDate"
-                  type="date"
-                  value={journalReferenceDate}
-                  onChange={(event) => setSelectedJournalReferenceDate(event.target.value)}
-                  disabled={journalPeriod === "all"}
-                />
+                  <g>
+                    {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((tick) => (
+                      <g key={tick}>
+                        <line
+                          x1="40"
+                          x2="960"
+                          y1={200 - tick * 14}
+                          y2={200 - tick * 14}
+                          className="daily-score-gridline"
+                        />
+                        <text
+                          x="32"
+                          y={200 - tick * 14}
+                          textAnchor="end"
+                          dominantBaseline="middle"
+                          className="daily-score-axis-label"
+                        >
+                          {tick}
+                        </text>
+                      </g>
+                    ))}
+                    {Array.from({ length: monthDays }, (_, index) => index + 1).map((day) => (
+                      <line
+                        key={day}
+                        x1={40 + ((day - 1) / Math.max(monthDays - 1, 1)) * 920}
+                        x2={40 + ((day - 1) / Math.max(monthDays - 1, 1)) * 920}
+                        y1="30"
+                        y2="220"
+                        className="daily-score-gridline daily-score-gridline-vertical"
+                      />
+                    ))}
+                  </g>
+                  {sleepLineSegments.map((segment, index) => (
+                    <path
+                      key={`${segment.color}-${index}`}
+                      d={segment.d}
+                      className={`daily-score-line daily-score-line-${segment.color}`}
+                    />
+                  ))}
+                  <line x1="40" y1="144" x2="960" y2="144" className="daily-score-threshold" />
+                  {sleepRecords.map((record) => {
+                    const { x, y } = getSleepChartPoint(record, monthDays);
+                    const color = record.hoursSlept <= 4 ? "red" : "blue";
+                    return (
+                      <circle
+                        key={record.date}
+                        cx={x}
+                        cy={y}
+                        r="4"
+                        className={`daily-score-point daily-score-point-${color}`}
+                        aria-label={`${record.date}: ${record.hoursSlept} hours`}
+                      />
+                    );
+                  })}
+                </svg>
               </div>
-            </div>
-
-            {filteredJournalEntries.length ? (
-              <ol className="journal-entries" aria-live="polite">
-                {filteredJournalEntries.map((entry) => (
-                  <li key={entry.date} className="journal-entry">
-                    <time dateTime={entry.date}>{formatJournalDate(entry.date)}</time>
-                    <p>{entry.text}</p>
-                    <div className="journal-entry-actions">
+              {sleepRecords.length > 0 ? (
+                <ul className="sleep-record-list" aria-label="Saved sleep records">
+                  {sleepRecords.map((record) => (
+                    <li key={record.date} className="sleep-record-item">
+                      <span>
+                        <time dateTime={record.date}>{formatJournalDate(record.date)}</time>
+                        {` · ${record.hoursSlept} hours`}
+                      </span>
                       <button
                         type="button"
-                        className="journal-edit-button"
-                        onClick={() => editJournalEntry(entry)}
-                      >
-                        Edit entry
-                      </button>
-                      <button
-                        type="button"
-                        className="journal-delete-button"
-                        onClick={() => setPendingConfirmation({ kind: "journal", date: entry.date })}
+                        className="delete-btn"
+                        aria-label={`Delete sleep record for ${record.date}`}
+                        onClick={() => setPendingConfirmation({ kind: "sleep", record })}
                       >
                         Delete
                       </button>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className="journal-empty" role="status">
-                No entries found for this period. Save a memorable moment above to start your journal.
-              </p>
-            )}
-          </div>
-        </section>
-
-        <section className="daily-score-card card" aria-labelledby="dailyScoreTitle">
-          <div className="daily-score-header">
-            <div>
-              <p className="hobby-chart-eyebrow">MONTHLY OVERVIEW</p>
-              <h2 id="dailyScoreTitle">Daily sleep score</h2>
-              <p>Record your hours of sleep for any date; the chart shows that date&apos;s month.</p>
-            </div>
-            <p className="daily-score-month">
-              {sleepMonth
-                ? new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(
-                    new Date(Number(sleepMonth.slice(0, 4)), Number(sleepMonth.slice(5, 7)) - 1, 1),
-                  )
-                : ""}
-            </p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="sleep-record-empty">No sleep records for this month.</p>
+              )}
+            </section>
           </div>
 
-          <form className="daily-score-form" onSubmit={saveSleepRecord}>
-            <div className="daily-score-field">
-              <label htmlFor="dailyScoreDate">Sleep date</label>
-              <input
-                id="dailyScoreDate"
-                name="date"
-                type="date"
-                value={sleepDate}
-                onChange={(event) => setSleepDateSelection(event.target.value)}
-                required
-              />
-            </div>
-            <div className="daily-score-field">
-              <label htmlFor="hoursSlept">Hours of sleep</label>
-              <input
-                id="hoursSlept"
-                name="hoursSlept"
-                type="number"
-                min="0"
-                max="12"
-                step="0.01"
-                inputMode="decimal"
-                placeholder="e.g. 7.5"
-                value={hoursSlept}
-                onChange={(event) => setHoursSlept(event.target.value)}
-                required
-              />
-            </div>
-            <button type="submit">Save hours</button>
-          </form>
-          <p className="sleep-status" role="status" aria-live="polite">{sleepStatus}</p>
+          <div className="dashboard-column">
+            <section className="journal-card card" aria-labelledby="journalTitle">
+              <div className="journal-header">
+                <div>
+                  <p className="hobby-chart-eyebrow">YOUR JOURNAL</p>
+                  <h2 id="journalTitle">Memorable moments</h2>
+                  <p>
+                    Today is <time dateTime={todayDate}>{todayDate ? formatJournalDate(todayDate) : "loading"}</time>. Save a moment worth remembering.
+                  </p>
+                </div>
+              </div>
 
-          <div className="daily-score-chart-wrapper">
-            <svg
-              className="daily-score-chart"
-              viewBox="0 0 1000 280"
-              role="img"
-              aria-label={`Daily sleep duration in hours for ${sleepMonth || "the selected month"}`}
-            >
-              <g>
-                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((tick) => (
-                  <g key={tick}>
-                    <line
-                      x1="40"
-                      x2="960"
-                      y1={200 - tick * 14}
-                      y2={200 - tick * 14}
-                      className="daily-score-gridline"
-                    />
-                    <text
-                      x="32"
-                      y={200 - tick * 14}
-                      textAnchor="end"
-                      dominantBaseline="middle"
-                      className="daily-score-axis-label"
-                    >
-                      {tick}
-                    </text>
-                  </g>
-                ))}
-                {Array.from({ length: monthDays }, (_, index) => index + 1).map((day) => (
-                  <line
-                    key={day}
-                    x1={40 + ((day - 1) / Math.max(monthDays - 1, 1)) * 920}
-                    x2={40 + ((day - 1) / Math.max(monthDays - 1, 1)) * 920}
-                    y1="30"
-                    y2="220"
-                    className="daily-score-gridline daily-score-gridline-vertical"
-                  />
-                ))}
-              </g>
-              {sleepLineSegments.map((segment, index) => (
-                <path
-                  key={`${segment.color}-${index}`}
-                  d={segment.d}
-                  className={`daily-score-line daily-score-line-${segment.color}`}
+              <form className="journal-form" onSubmit={saveJournalEntry}>
+                <label htmlFor="journalDateInput">Entry date</label>
+                <input
+                  id="journalDateInput"
+                  type="date"
+                  value={journalDate}
+                  onChange={(event) => selectJournalDate(event.target.value)}
+                  required
                 />
-              ))}
-              <line x1="40" y1="144" x2="960" y2="144" className="daily-score-threshold" />
-              {sleepRecords.map((record) => {
-                const { x, y } = getSleepChartPoint(record, monthDays);
-                const color = record.hoursSlept <= 4 ? "red" : "blue";
-                return (
-                  <circle
-                    key={record.date}
-                    cx={x}
-                    cy={y}
-                    r="4"
-                    className={`daily-score-point daily-score-point-${color}`}
-                    aria-label={`${record.date}: ${record.hoursSlept} hours`}
-                  />
-                );
-              })}
-            </svg>
+                <label htmlFor="journalEntry">Memorable moment</label>
+                <textarea
+                  id="journalEntry"
+                  name="moment"
+                  rows={4}
+                  maxLength={10000}
+                  placeholder="What made today memorable?"
+                  value={journalDraftValue}
+                  onChange={(event) => {
+                    setJournalDraftDate(journalDate);
+                    setJournalDraft(event.target.value);
+                  }}
+                  required
+                />
+                <div className="journal-form-footer">
+                  <p className="journal-status" role="status" aria-live="polite">
+                    {journalStatus}
+                  </p>
+                  <button type="submit">{currentJournalEntry ? "Update entry" : "Save entry"}</button>
+                </div>
+              </form>
+
+              <div className="journal-history">
+                <div className="journal-history-header">
+                  <h3>Journal history</h3>
+                  <div className="journal-filters">
+                    <label htmlFor="journalPeriod">View</label>
+                    <select
+                      id="journalPeriod"
+                      value={journalPeriod}
+                      onChange={(event) => setJournalPeriod(event.target.value)}
+                    >
+                      <option value="day">Day</option>
+                      <option value="week">Week</option>
+                      <option value="month">Month</option>
+                      <option value="year">Year</option>
+                      <option value="all">All entries</option>
+                    </select>
+                    <label htmlFor="journalReferenceDate">Reference date</label>
+                    <input
+                      id="journalReferenceDate"
+                      type="date"
+                      value={journalReferenceDate}
+                      onChange={(event) => setSelectedJournalReferenceDate(event.target.value)}
+                      disabled={journalPeriod === "all"}
+                    />
+                  </div>
+                </div>
+
+                {filteredJournalEntries.length ? (
+                  <ol className="journal-entries" aria-live="polite">
+                    {filteredJournalEntries.map((entry) => (
+                      <li key={entry.date} className="journal-entry">
+                        <time dateTime={entry.date}>{formatJournalDate(entry.date)}</time>
+                        <p>{entry.text}</p>
+                        <div className="journal-entry-actions">
+                          <button
+                            type="button"
+                            className="journal-edit-button"
+                            onClick={() => editJournalEntry(entry)}
+                          >
+                            Edit entry
+                          </button>
+                          <button
+                            type="button"
+                            className="journal-delete-button"
+                            onClick={() => setPendingConfirmation({ kind: "journal", date: entry.date })}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="journal-empty" role="status">
+                    No entries found for this period. Save a memorable moment above to start your journal.
+                  </p>
+                )}
+              </div>
+            </section>
           </div>
-          {sleepRecords.length > 0 ? (
-            <ul className="sleep-record-list" aria-label="Saved sleep records">
-              {sleepRecords.map((record) => (
-                <li key={record.date} className="sleep-record-item">
-                  <span>
-                    <time dateTime={record.date}>{formatJournalDate(record.date)}</time>
-                    {` · ${record.hoursSlept} hours`}
-                  </span>
-                  <button
-                    type="button"
-                    className="delete-btn"
-                    aria-label={`Delete sleep record for ${record.date}`}
-                    onClick={() => setPendingConfirmation({ kind: "sleep", record })}
-                  >
-                    Delete
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="sleep-record-empty">No sleep records for this month.</p>
-          )}
-        </section>
+        </div>
       </main>
 
       <dialog

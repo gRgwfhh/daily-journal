@@ -57,9 +57,24 @@ input[type="checkbox"] {
 .dashboard-layout {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-  width: min(1100px, 100%);
+  gap: 8px;
+  width: min(1440px, 100%);
   margin: 0 auto;
+}
+
+.dashboard-modules {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px;
+}
+
+.dashboard-column {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
 }
 
 .card {
@@ -227,9 +242,9 @@ input[type="checkbox"] {
 
 .profile-layout {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
-  width: min(900px, 100%);
+  width: min(1000px, 100%);
   margin: 0 auto;
 }
 
@@ -352,7 +367,6 @@ input[type="checkbox"] {
   align-items: flex-start;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px;
 }
 
 .daily-summary-header h2,
@@ -443,16 +457,8 @@ input[type="checkbox"] {
   gap: 12px;
 }
 
-.monthly-summary-donut {
+.monthly-summary-pie {
   width: min(140px, 100%);
-}
-
-.monthly-summary-donut .hobby-chart-donut-center strong {
-  font-size: 20px;
-}
-
-.monthly-summary-donut .hobby-chart-donut-center span {
-  font-size: 9px;
 }
 
 .monthly-summary-hobby-legend {
@@ -563,36 +569,11 @@ input[type="checkbox"] {
   min-width: 260px;
 }
 
-.hobby-chart-donut {
-  position: relative;
-  display: grid;
-  place-items: center;
+.hobby-chart-pie {
   width: min(280px, 100%);
   aspect-ratio: 1;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.2);
-}
-
-.hobby-chart-donut-center {
-  display: grid;
-  place-items: center;
-  width: 46%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.25);
-  text-align: center;
-}
-
-.hobby-chart-donut-center strong {
-  font-size: 32px;
-}
-
-.hobby-chart-donut-center span {
-  color: var(--muted);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .hobby-chart-legend-panel {
@@ -634,10 +615,6 @@ input[type="checkbox"] {
 .journal-card,
 .daily-score-card {
   min-width: 0;
-}
-
-.daily-score-card {
-  grid-column: 1 / -1;
 }
 
 .journal-form,
@@ -925,7 +902,7 @@ input[type="checkbox"] {
   position: fixed;
   inset: 0;
   box-sizing: border-box;
-  width: min(360px, calc(100vw - 28px));
+  width: min(560px, calc(100vw - 28px));
   margin: auto;
   padding: 20px 14px 14px;
   border: 1px solid #e1e5eb;
@@ -944,13 +921,13 @@ input[type="checkbox"] {
 .delete-confirmation-dialog h2 {
   margin: 0 0 8px;
   color: #111827;
-  font-size: 15px;
+  font-size: 26px;
 }
 
 .delete-confirmation-dialog p {
   margin: 0 0 18px;
   color: #273244;
-  font-size: 12px;
+  font-size: 16px;
   line-height: 1.45;
 }
 
@@ -965,7 +942,7 @@ input[type="checkbox"] {
   min-height: 30px;
   padding: 6px 8px;
   border-radius: 7px;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -1088,6 +1065,10 @@ input[type="checkbox"] {
 
   .dashboard-layout {
     grid-template-columns: 1fr;
+  }
+
+  .dashboard-modules {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .daily-summary-grid,
